@@ -4,7 +4,7 @@ from pathlib import Path
 from agent.agent import Agent
 from agent.models.request import AgentRequest
 
-
+#命令行参数解析器，定义了可以接收的命令行参数
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="AI Debug Assistant MVP")
     parser.add_argument("--task", required=True, help="Debugging task description.")
@@ -26,11 +26,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    args = build_parser().parse_args([
+        "--task","Debug this Python code:",
+        "--repo","./error",
+        "--error-file","./error/error.log",
+        "--test-command","pytest",
+           ])
     repo_path = Path(args.repo).resolve()
 
     config = {"test_command": args.test_command}
     if args.error_file:
+        #字典类型新增参数
         config["error"] = Path(args.error_file).read_text(encoding="utf-8")
 
     request = AgentRequest(
@@ -44,6 +50,4 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
 

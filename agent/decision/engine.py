@@ -1,74 +1,88 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from agent.llm.client import LLMClient
 from agent.models.action import Action
 from agent.models.state import AgentState
+from agent.prompt.build_prompt import Prompt
+
+
+VALID_ACTION_TYPES = {
+    "search",
+    "read",
+    "write",
+    "shell",
+    "parse_error",
+    "git_status",
+    "finish",
+}
 
 
 class DecisionEngine:
-    """Chooses the next action.
+    """Choose the next action from the current agent state."""
 
-    MVP note:
-    This class is intentionally rule-based for now so the agent loop can run.
-    Later, replace the rules inside decide() with one LLM call that returns an
-    Action. Keep all LLM access inside this module.
-    """
+    def __init__(self, llm_client: LLMClient | None = None) -> None:
+        self.llm_client = llm_client or LLMClient()
 
     def decide(self, state: AgentState) -> Action:
-        #这里not .has_action(state, "parse_error") 是为了防止重复解析错误,历史中没调用过这个action。
-        if state.current_error and not self._has_action(state, "parse_error"):
+        messages = Prompt(state).build_messages("decision")
+        response = self.llm_client.chat(messages, temperature=0.2)
+        if not response.ok:
             return Action(
-                type="parse_error",
-                params={"text": state.current_error},
-                reason="Parse the provided error before searching the repo.",
+                type="finish",
+                params={"message": self._build_final_message(state)},
+                reason=response.error or "LLM call failed.",
             )
 
-        if not self._has_action(state, "search"):
+        parsed = self._parse_action(response.content, state)
+        print(parsed)
+        return parsed
+
+    def _parse_action(self, content: str, state: AgentState) -> Action:
+        text = self._strip_code_fences(content)
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
             return Action(
-                type="search",
-                params={"query": self._guess_search_query(state.task)},
-                reason="Find files related to the user's task.",
+                type="finish",
+                params={"message": self._build_final_message(state)},
+                reason="LLM output was not valid JSON.",
             )
 
-        if not self._has_action(state, "read"):
-            path = self._first_search_match(state)
-            if path:
-                return Action(
-                    type="read",
-                    params={"path": path},
-                    reason="Inspect the most relevant search result.",
-                )
-
-        if state.edited_files and not self._has_action(state, "shell"):
-            test_command = state.request.config.get("test_command", "pytest")
+        if not isinstance(data, dict):
             return Action(
-                type="shell",
-                params={"command": test_command},
-                reason="Run tests after code edits.",
+                type="finish",
+                params={"message": self._build_final_message(state)},
+                reason="LLM output must be a JSON object.",
+            )
+        #json.loads后就直接是字典类型了，使用get方法来查找值
+        action_type = str(data.get("type", "finish"))
+        if action_type not in VALID_ACTION_TYPES:
+            return Action(
+                type="finish",
+                params={"message": self._build_final_message(state)},
+                reason=f"Unknown action type: {action_type}",
             )
 
-        return Action(
-            type="finish",
-            params={"message": self._build_final_message(state)},
-            reason="No more rule-based actions are available.",
-        )
+        params = data.get("params", {})
+        if not isinstance(params, dict):
+            params = {}
 
-    def _has_action(self, state: AgentState, action_type: str) -> bool:
-        return any(item["action"] == action_type for item in state.history)
+        reason = data.get("reason", "")
+        if not isinstance(reason, str):
+            reason = str(reason)
 
-    def _guess_search_query(self, task: str) -> str:
-        words = [
-            word.strip(".,:;!?()[]{}\"'")
-            for word in task.split()
-            if len(word.strip(".,:;!?()[]{}\"'")) >= 3
-        ]
-        return words[0] if words else task
+        return Action(type=action_type, params=params, reason=reason)
 
-    def _first_search_match(self, state: AgentState) -> str | None:
-        for item in reversed(state.history):
-            if item["action"] != "search":
-                continue
-            matches = item["result"].get("matches", [])
-            if matches:
-                return matches[0]["path"]
-        return None
+    def _strip_code_fences(self, content: str) -> str:
+        text = content.strip()
+        if text.startswith("```") and text.endswith("```"):
+            lines = text.splitlines()
+            if len(lines) >= 3:
+                return "\n".join(lines[1:-1]).strip()
+        return text
 
     def _build_final_message(self, state: AgentState) -> str:
         lines = [

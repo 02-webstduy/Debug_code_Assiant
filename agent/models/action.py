@@ -16,8 +16,9 @@ ActionType = Literal[
 @dataclass(slots=True)
 class Action:
     """One decision made by the DecisionEngine."""
-
+    #这里params是每一个action执行所需要的的参数，例如read需要指定filename
     type: ActionType
     params: dict[str, Any] = field(default_factory=dict)
     reason: str = ""
+
 
