@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Sequence
 
 from openai import OpenAI
@@ -110,6 +112,9 @@ class LLMClient:
                 )
                 choice = response.choices[0]
                 content = choice.message.content or ""
+
+                self.log_raw_response(content,normalized)
+
                 return LLMResponse(
                     ok=True,
                     content=content,
@@ -156,3 +161,16 @@ class LLMClient:
             if len(lines) >= 3:
                 text = "\n".join(lines[1:-1]).strip()
         return text
+
+    def log_raw_response(self, response: str, normalized):
+        path = self._default_log_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with path.open("a",encoding="utf-8") as file:
+            file.write(response)
+            file.write("\n")
+
+    def _default_log_file(self) -> Path:
+        date_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        return Path(f"E:/study/model_learning/coding_assiant/log/raw_output_{date_str}.jsonl")
+

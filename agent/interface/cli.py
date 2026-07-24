@@ -3,6 +3,7 @@ from pathlib import Path
 
 from agent.agent import Agent
 from agent.models.request import AgentRequest
+from agent.models.state import AgentState
 
 #命令行参数解析器，定义了可以接收的命令行参数
 def build_parser() -> argparse.ArgumentParser:
@@ -28,11 +29,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args([
         "--task","Debug this Python code:",
-        "--repo","./error",
+        "--repo","./error/",
         "--error-file","./error/error.log",
         "--test-command","pytest",
            ])
-    repo_path = Path(args.repo).resolve()
+    repo_path = Path(args.error_file).resolve()
 
     config = {"test_command": args.test_command}
     if args.error_file:
@@ -46,7 +47,7 @@ def main() -> int:
     )
     state = Agent().run(request)
 
-    print(state.final_answer or "Agent finished without a final answer.")
+    #print(state.final_answer or "Agent finished without a final answer.")
     return 0
 
 
