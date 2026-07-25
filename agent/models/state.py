@@ -19,8 +19,8 @@ class AgentState:
     read_files: dict[str, str] = field(default_factory=dict)
     edited_files: list[str] = field(default_factory=list)
     current_error: str | None = None
-    #test_result: dict[str, Any] | None = None
-    #hypothesis: str | None = None
+    test_result: dict[str, Any] | None = None
+    hypothesis: str | None = None
     tool_result: dict[str, Any] | None = None
     retry_count: int = 0
     finished: bool = False
@@ -80,8 +80,8 @@ class AgentState:
             "read_files": self.read_files,
             "edited_files": self.edited_files,
             "current_error": self.current_error,
-            #"test_result": self.test_result,
-            #"hypothesis": self.hypothesis,
+            "test_result": self.test_result,
+            "hypothesis": self.hypothesis,
             "tool_result": self.tool_result,
             "retry_count": self.retry_count,
             "finished": self.finished,

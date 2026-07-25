@@ -33,7 +33,7 @@ def main() -> int:
         "--error-file","./error/error.log",
         "--test-command","pytest",
            ])
-    repo_path = Path(args.error_file).resolve()
+    repo_path = Path(args.repo).resolve()
 
     config = {"test_command": args.test_command}
     if args.error_file:
