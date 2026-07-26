@@ -1,9 +1,14 @@
-from agent.dispatcher.dispatcher import ToolDispatcher
-from agent.models.state import AgentState
+import json
+from typing import get_args
+
 from agent.models.action import ActionType
+from agent.models.state import AgentState
+
 
 class Prompt:
     """Build prompts for different agent sessions."""
+
+    tools = get_args(ActionType)
 
     def __init__(self, state: AgentState):
         self.state = state
@@ -13,38 +18,43 @@ class Prompt:
             return self._build_decision_messages()
         return self._build_default_messages()
 
-    tools = ActionType
-
     def _build_decision_messages(self) -> list[dict[str, str]]:
-        state = self.state
+        context = self.state.get_prompt_context()
         system_prompt = (
-            "你是一个调试代理的决策层。"
-            "你的任务是根据当前状态，选择下一步动作。"
-            "你只能输出json格式，你的理由和解释和分析或者下一步，都必须符合json格式，你可以添加其他内容，但也需要有一个json格式在前面，然后将内容放到json格式中。"
+            "You are the decision layer of a coding/debugging agent. "
+            "Choose exactly one next action from the current runtime context. "
+            "Return exactly one JSON object with keys: type, params, reason."
         )
 
+        # Prompt only receives decision context.
         user_prompt = f"""
         Task:
-        {state.task}
-        
-        Repo:
-        {state.repo_path}
-        
-        Current error:
-        {state.current_error or "None"}
-        
-        Known files:
-        {", ".join(state.read_files.keys()) or "None"}
-        
-        Edited files:
-        {", ".join(state.edited_files) or "None"}
-        
+        {context["task"]}
+
+        Goal:
+        {context["current_goal"] or "None"}
+
+        Current Plan:
+        {context["plan"] or "None"}
+
+        Current Step:
+        {context["current_step"]} / {context["max_steps"]}
+
+        Workspace:
+        {self._format_section(context["workspace"])}
+
+        Latest Observation:
+        {self._format_section(context["current_observation"])}
+
+        Current Error:
+        {context["current_error"] or "None"}
+
+        Input:
+        {self._format_section(context["input"])}
+
         Available actions:
-        {self.tools}
-        
-        Return exactly one JSON object with keys:
-        type, params, reason
-        
+        {", ".join(self.tools)}
+
         If the same error occurs 2 times in a row:
         - Do NOT repeat the same action
         - Summarize what is known
@@ -55,6 +65,11 @@ class Prompt:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt.strip()},
         ]
+
+    def _format_section(self, value: object) -> str:
+        if not value:
+            return "None"
+        return json.dumps(value, ensure_ascii=False, indent=2, default=str)
 
     def _build_default_messages(self) -> list[dict[str, str]]:
         return [

@@ -1,0 +1,97 @@
+# =========================
+# Python
+# =========================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# virtual environment
+.venv/
+venv/
+env/
+
+
+# =========================
+# Logs / Runtime Data
+# =========================
+
+# log files
+*.log
+logs/
+log/
+runtime_logs/
+
+# Agent trajectory / state snapshots
+state/
+states/
+trajectory/
+traces/
+runs/
+
+
+# =========================
+# Configuration
+# =========================
+
+# local config
+config.yaml
+config.yml
+*.local.yaml
+*.local.yml
+
+# environment variables
+.env
+.env.*
+
+# secrets
+secret*
+secrets/
+
+
+# =========================
+# Model files
+# =========================
+
+# local model
+models/
+checkpoints/
+*.bin
+*.pt
+*.pth
+*.safetensors
+
+
+# =========================
+# IDE
+# =========================
+
+# PyCharm
+.idea/
+
+# VSCode
+.vscode/
+
+
+# =========================
+# OS
+# =========================
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Mac
+.DS_Store
+
+
+# =========================
+# Temporary files
+# =========================
+
+*.tmp
+*.temp
+*.cache
+
+tmp/
+temp/

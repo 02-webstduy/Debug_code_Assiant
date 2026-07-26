@@ -9,6 +9,5 @@ class AgentRequest:
 
     task: str
     repo_path: Path
-    attachments: list[str] = field(default_factory=list)
-    config: dict[str, Any] = field(default_factory=dict)
+    content: dict[str, Any] = field(default_factory=dict)
 

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from typing import Any
 
 from agent.llm.client import LLMClient
 from agent.models.action import Action
@@ -28,7 +27,7 @@ class DecisionEngine:
 
     def decide(self, state: AgentState) -> Action:
         messages = Prompt(state).build_messages("decision")
-        response = self.llm_client.chat(messages, temperature=0.2)
+        response = self.llm_client.chat(messages, temperature=0.5)
         if not response.ok:
             return Action(
                 type="finish",
@@ -85,19 +84,23 @@ class DecisionEngine:
         return text
 
     def _build_final_message(self, state: AgentState) -> str:
+        context = state.get_prompt_context()
+        workspace = context["workspace"]
         lines = [
             "Agent run finished.",
-            f"Task: {state.task}",
-            f"Steps: {state.current_step}",
+            f"Task: {context['task']}",
+            f"Status: {context['status']}",
+            f"Steps: {context['current_step']}",
         ]
-        if state.current_error:
-            lines.append(f"Current error: {state.current_error}")
-        if state.read_files:
-            lines.append("Read files: " + ", ".join(state.read_files.keys()))
-        if state.edited_files:
-            lines.append("Edited files: " + ", ".join(state.edited_files))
-        if state.test_result:
-            lines.append(
-                f"Test command returned {state.test_result.get('returncode')}."
-            )
+        if context["current_goal"]:
+            lines.append(f"Current goal: {context['current_goal']}")
+        if context["current_error"]:
+            lines.append(f"Current error: {context['current_error']}")
+        if workspace["read_files"]:
+            lines.append("Read files: " + ", ".join(workspace["read_files"]))
+        if workspace["edited_files"]:
+            lines.append("Edited files: " + ", ".join(workspace["edited_files"]))
+        test_result = workspace["test_result"]
+        if test_result:
+            lines.append(f"Test command returned {test_result.get('returncode')}.")
         return "\n".join(lines)

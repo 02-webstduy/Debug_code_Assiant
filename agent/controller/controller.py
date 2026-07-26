@@ -1,5 +1,5 @@
-from agent.dispatcher.dispatcher import ToolDispatcher
 from agent.decision.engine import DecisionEngine
+from agent.dispatcher.dispatcher import ToolDispatcher
 from agent.models.state import AgentState
 
 
@@ -17,17 +17,19 @@ class TaskController:
         self.max_steps = max_steps
 
     def run(self, state: AgentState) -> AgentState:
-        state.logger(event="start")
-        #state 不结束并且不大于最大步数，则继续
-        while not state.finished and state.current_step < self.max_steps:
+        # Controller owns lifecycle management.
+        while state.status == "running" and state.current_step < self.max_steps:
+            # Step changes happen here only.
+            state.advance_step()
+
             action = self.decision_engine.decide(state)
             result = self.dispatcher.dispatch(action, state)
-            state.record(action.type, result)
-        #这里是已经退出循环，也就是要么正常结束 finish=1，要么因为最大步数而退出
-        #所以加一个判断则是，如果state.finished 为False，则说明是因为最大步数而退出的
-        if not state.finished:
-            state.finished = True
-            state.final_answer = "Stopped because the controller reached max_steps."
+
+            if action.type == "finish":
+                state.complete(result.get("message", state.final_answer))
+
+        if state.status == "running":
+            state.fail("Stopped because the controller reached max_steps.")
 
         state.logger(event="finish")
         return state

@@ -23,42 +23,16 @@ class ToolDispatcher:
 
     def dispatch(self, action: Action, state: AgentState) -> dict:
         if action.type == "finish":
-            state.finished = True
-            state.final_answer = action.params.get("message", "")
-            return {"ok": True, "message": state.final_answer}
+            return {"ok": True, "message": action.params.get("message", "")}
 
         tool = self.tools.get(action.type)
         if tool is None:
-            return {"ok": False, "error": f"Unknown action type: {action.type}"}
+            result = {"ok": False, "error": f"Unknown action type: {action.type}"}
+            # State mutation should happen through State API.
+            state.apply_tool_result(action.type, result)
+            return result
 
         result = tool.run(action.params, state)
-        self._update_state_from_result(action, result, state)
+        # State mutation should happen through State API.
+        state.apply_tool_result(action.type, result)
         return result
-
-    def _update_state_from_result(
-        self,
-        action: Action,
-        result: dict,
-        state: AgentState,
-    ) -> None:
-        if not result.get("ok"):
-            state.current_error = result.get("error")
-            state.retry_count += 1
-            return
-
-        if action.type == "read":
-            path = result.get("path")
-            content = result.get("content")
-            if path and content is not None:
-                state.read_files[path] = content
-
-        if action.type == "write":
-            path = result.get("path")
-            if path:
-                state.edited_files.append(path)
-
-        if action.type == "shell":
-            state.test_result = result
-
-        if action.type == "parse_error":
-            state.current_error = result.get("summary")

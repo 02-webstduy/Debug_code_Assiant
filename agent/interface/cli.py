@@ -35,15 +35,15 @@ def main() -> int:
            ])
     repo_path = Path(args.repo).resolve()
 
-    config = {"test_command": args.test_command}
+    content = {"test_command": args.test_command}
     if args.error_file:
         #字典类型新增参数
-        config["error"] = Path(args.error_file).read_text(encoding="utf-8")
+        content["error"] = Path(args.error_file).read_text(encoding="utf-8")
 
     request = AgentRequest(
         task=args.task,
         repo_path=repo_path,
-        config=config,
+        content=content,
     )
     state = Agent().run(request)
 
