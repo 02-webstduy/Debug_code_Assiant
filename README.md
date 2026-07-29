@@ -234,7 +234,7 @@ coding_assistant/
 ## 1. Clone
 
 ```bash
-git clone https://github.com/your-name/coding-assistant.git
+git clone https://github.com/02-webstudy/coding-assistant.git
 
 cd coding-assistant
 ```
@@ -429,10 +429,3 @@ Inspired by:
 - OpenHands
 - OpenAI Codex
 - aider
-
-
----
-
-# License
-
-MIT
