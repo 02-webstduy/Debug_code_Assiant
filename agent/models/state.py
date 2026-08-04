@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from agent.models.request import AgentRequest
+from agent.workspace.context import ContextBuilder
+from agent.workspace.repository.models import RepositoryInfo
 
 
 AgentStatus = Literal["running", "completed", "failed"]
@@ -14,6 +16,7 @@ AgentStatus = Literal["running", "completed", "failed"]
 class WorkspaceState:
     """Current workspace facts needed for the next decision."""
 
+    repository: RepositoryInfo | None = None
     current_file: str | None = None
     modified: bool = False
     read_files: dict[str, str] = field(default_factory=dict)
@@ -24,6 +27,7 @@ class WorkspaceState:
 
     def to_prompt_context(self) -> dict[str, Any]:
         return {
+            "repository": ContextBuilder.build_repository_context(self.repository),
             "current_file": self.current_file,
             "modified": self.modified,
             "read_files": list(self.read_files.keys()),
@@ -35,6 +39,7 @@ class WorkspaceState:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "repository": self.repository.to_dict() if self.repository else None,
             "current_file": self.current_file,
             "modified": self.modified,
             "read_files": self.read_files,

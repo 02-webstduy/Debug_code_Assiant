@@ -45,7 +45,7 @@ def main() -> int:
         repo_path=repo_path,
         content=content,
     )
-    state = Agent().run(request)
+    state = Agent(repo_path=repo_path).run(request)
 
     #print(state.final_answer or "Agent finished without a final answer.")
     return 0
