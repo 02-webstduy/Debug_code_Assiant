@@ -1,431 +1,169 @@
 # Coding Assistant
 
-一个基于 Large Language Model 的自主代码调试 Agent。
+一个从零实现的轻量级 Coding Agent，用于探索 LLM 驱动的代码调试、工具调用、仓库理解和 Agent Loop 架构。
 
-该项目尝试从零实现一个轻量级 Coding Agent，包括：
+项目目标不是直接复刻完整的 SWE-agent / OpenHands，而是用尽量清晰的代码拆解一个 Coding Agent 的核心闭环：
 
-- Agent 状态管理
-- 决策循环（Agent Loop）
-- Tool Calling
-- 代码仓库分析
-- 错误定位
-- 文件修改
-- 执行测试
-- Trajectory 记录与运行分析
-
-目标是探索类似 SWE-agent / OpenHands / Codex 类 Coding Agent 的核心架构设计。
-
----
-
-## ✨ Features
-
-### Agent Loop
-
-采用循环式 Agent 架构：
-
-```
-User Task
-
-    ↓
-
-Agent State
-
-    ↓
-
-Decision Engine
-
-    ↓
-
-Tool Dispatcher
-
-    ↓
-
-Tool Execution
-
-    ↓
-
-Observation
-
-    ↓
-
-State Update
-
-    ↓
-
-Next Step
+```text
+User Task -> AgentState -> DecisionEngine -> ToolDispatcher -> Tool -> Observation -> AgentState
 ```
 
-Agent 会根据当前状态不断决策下一步行动，而不是一次性生成答案。
+## Features
 
+- **State-driven Agent Loop**：以 `AgentState` 作为任务运行时上下文，驱动每一步决策。
+- **Structured Decision**：LLM 只负责选择下一步 action，返回结构化 JSON。
+- **Tool Dispatcher**：统一调度 `read`、`write`、`search`、`shell`、`parse_error`、`git_status` 等工具。
+- **Workspace Context**：Agent 生命周期内初始化 workspace，并将仓库结构压缩为 prompt context。
+- **Repository Scanner**：支持 Git 仓库优先通过 `git ls-files` 扫描文件，并收集语言、路径、大小等元数据。
+- **Execution Trace**：运行过程会记录 state snapshot，方便调试和后续分析。
 
----
+## Architecture
 
-### State-driven Architecture
+当前核心架构：
 
-整个 Agent 运行过程由 State 驱动。
-
-State 保存：
-
-- 当前任务
-- 当前执行步骤
-- 错误信息
-- 已读取文件
-- 已修改文件
-- Tool 执行结果
-- Agent 历史轨迹
-
-
-示例：
-
-```json
-{
-    "task": "Debug this Python code",
-
-    "current_step": 3,
-
-    "current_error": "SyntaxError",
-
-    "edited_files": [
-        "src/main.py"
-    ],
-
-    "status": "running"
-}
+```text
+main.py
+  ↓
+agent/interface/cli.py
+  ↓
+Agent
+  ↓
+WorkspaceManager ── RepositoryScanner
+  ↓
+TaskController
+  ↓
+DecisionEngine ── Prompt ── LLMClient
+  ↓
+ToolDispatcher
+  ↓
+Tools
+  ↓
+AgentState
 ```
 
----
+### Runtime Flow
 
-### Decision Engine
-
-Decision Engine 负责根据当前 State 选择下一步 Action。
-
-例如：
-
-```json
-{
-    "tool": "read_file",
-    "reason": "需要读取错误位置附近代码进行分析"
-}
+```text
+Agent(repo_path)
+  ↓
+WorkspaceManager.initialize()
+  ↓
+RepositoryScanner.scan(repo_path)
+  ↓
+Agent.run(request)
+  ↓
+AgentState.from_request(request)
+  ↓
+TaskController.run(state)
+  ↓
+DecisionEngine.decide(state)
+  ↓
+ToolDispatcher.dispatch(action, state)
+  ↓
+state.apply_tool_result(...)
 ```
 
-模型只负责：
+## Project Structure
 
-```
-Reasoning
-
-+
-
-Action Selection
-```
-
-具体执行由 Tool 层完成。
-
-
----
-
-### Tool System
-
-工具采用模块化设计：
-
-```
-Dispatcher
-
-    |
-
-    +-- parse_error
-
-    +-- read_file
-
-    +-- search_code
-
-    +-- edit_file
-
-    +-- run_test
-```
-
-Agent 可以通过调用不同 Tool 与代码环境交互。
-
-
----
-
-### Trajectory Logging
-
-为了方便 Debug 和 Agent 优化，系统会记录完整执行轨迹：
-
-```
-logs/
-
- └── session_xxx/
-
-       state.json
-
-       trajectory.json
-
-       prompts/
-
-       tool_calls/
-```
-
-记录：
-
-- LLM 输入
-- LLM 输出
-- Tool 调用
-- Tool 返回
-- State变化
-
-
-可以用于：
-
-- Agent Debug
-- Prompt 优化
-- 行为分析
-- Replay
-
-
----
-
-## 🏗 Architecture
-
-项目整体结构：
-
-```
-coding_assistant/
-
+```text
+.
+├── main.py
 ├── agent/
-│
-│   └── agent.py
-│
-├── controller/
-│
-│   └── controller.py
-│
-├── decision/
-│
-│   └── decision_engine.py
-│
-├── tools/
-│
-│   ├── parser.py
-│   ├── file_tool.py
-│   └── test_tool.py
-│
-├── state/
-│
-│   └── state.py
-│
-├── prompts/
-│
-│   └── decision_prompt.txt
-│
-├── config/
-│
-│   └── config.example.yaml
-│
-├── logs/
-│
-└── main.py
+│   ├── agent.py                 # Agent 入口
+│   ├── controller/              # Agent loop 控制器
+│   ├── decision/                # LLM 决策层
+│   ├── dispatcher/              # Tool 调度层
+│   ├── interface/               # CLI 入口
+│   ├── llm/                     # LLM client
+│   ├── models/                  # Action / Request / State
+│   ├── prompt/                  # Prompt 构建
+│   ├── tools/                   # read/write/search/shell 等工具
+│   └── workspace/               # Workspace 与 RepositoryScanner
+├── tests/                       # workspace/repository 相关测试
+├── error/                       # 本地调试示例目录
+├── log/                         # 运行日志与 state trace
+└── PROJECT_STATUS.md            # 最近开发状态记录
 ```
 
----
+## Quick Start
 
-# 🚀 Quick Start
-
-## 1. Clone
-
-```bash
-git clone https://github.com/02-webstudy/coding-assistant.git
-
-cd coding-assistant
-```
-
----
-
-## 2. Install dependencies
-
-建议使用虚拟环境：
+> 当前项目仍处于 MVP / 架构探索阶段，建议在虚拟环境中运行。
 
 ```bash
 python -m venv .venv
-
 source .venv/bin/activate
 ```
 
-安装：
+运行入口：
 
 ```bash
-pip install -r requirements.txt
+python main.py
 ```
 
----
-
-## 3. Configure Model
-
-复制配置：
+运行 workspace / repository 相关测试：
 
 ```bash
-cp config/config.example.yaml config/config.yaml
+.venv/bin/python -m pytest \
+  tests/test_repository_scanner.py \
+  tests/test_workspace_manager.py \
+  tests/test_workspace_context.py \
+  tests/test_workspace_state.py
 ```
 
-修改：
+## Current Status
 
-```yaml
-model:
+已完成的核心能力：
 
-  name:
-    your-model
+- Agent Loop
+- Agent State 管理
+- Tool Dispatcher
+- Error Parser Tool
+- Read / Write / Search / Shell / Git Status tools
+- WorkspaceManager
+- RepositoryScanner
+- Repository context 注入 prompt
+- workspace/repository 单元测试
 
-  base_url:
-    http://localhost:8000/v1
+最近一次验证结果：
+
+```text
+6 passed in 0.04s
 ```
 
-支持：
+## Roadmap
 
-- OpenAI Compatible API
-- 本地部署模型
-- vLLM
+短期重点：
 
+- 改进 prompt 中的仓库上下文展示
+- 构建更真实的 `error/` 调试示例项目
+- 增强 RepositoryScanner 的统计能力，例如 language count / extension count
+- 明确 `Agent(repo_path)` 与 workspace 初始化边界
 
----
+后续方向：
 
-## 4. Run
+- Repository Map
+- Code Search / Symbol Index
+- Context Compression
+- Planning Module
+- Memory Module
+- Evaluation System
+- SWE-bench Integration
 
-示例：
+## Design Notes
 
-```bash
-python main.py \
---task "Debug this Python code" \
---repo_path ./example
-```
+当前设计边界：
 
+- `WorkspaceManager` 是 Agent 环境能力的对外入口。
+- `RepositoryScanner` 是底层仓库扫描能力，不直接暴露给 Prompt / DecisionEngine。
+- `Workspace` 属于 Agent 生命周期。
+- `AgentState` 属于单次任务生命周期。
+- Prompt 只通过 `ContextBuilder` 和 `WorkspaceState.to_prompt_context()` 获取 compact context。
 
----
-
-# 🔄 Execution Example
-
-
-输入：
-
-```
-Debug this Python code:
-
-error.log
-```
-
-Agent:
-
-```
-Step 0
-
-Decision:
-parse_error
-
-
-Step 1
-
-Decision:
-read_file
-
-
-Step 2
-
-Decision:
-edit_file
-
-
-Step 3
-
-Decision:
-run_test
-```
-
-
-最终输出：
-
-```
-Bug located.
-
-File modified.
-
-Tests passed.
-```
-
----
-
-# 🧩 Design Philosophy
-
-本项目主要关注 Coding Agent 的核心问题：
-
-## 1. How Agent thinks
-
-通过：
-
-- Decision Engine
-- Prompt Design
-- Structured Output
-
-
-## 2. How Agent acts
-
-通过：
-
-- Tool Calling
-- Dispatcher
-- Environment Interaction
-
-
-## 3. How Agent remembers
-
-通过：
-
-- State
-- Trajectory
-- Logs
-
-
-## 4. How Agent improves
-
-通过：
-
-- Execution Replay
-- Error Analysis
-- Prompt Optimization
-
-
----
-
-# 📌 Roadmap
-
-
-## Completed
-
-- [x] Agent Loop
-- [x] State Management
-- [x] Tool Dispatcher
-- [x] Error Parsing
-- [x] Local LLM Support
-- [x] Execution Logging
-
-
-## TODO
-
-- [ ] Better Repository Understanding
-- [ ] Code Search / Symbol Index
-- [ ] Repository Map
-- [ ] Context Compression
-- [ ] Planning Module
-- [ ] Memory Module
-- [ ] Evaluation System
-- [ ] SWE-bench Integration
-
-
----
-
-# 📚 Reference
+## Reference
 
 Inspired by:
 
-- SWE-agent
-- OpenHands
-- OpenAI Codex
-- aider
+- [SWE-agent](https://github.com/SWE-agent/SWE-agent)
+- [OpenHands](https://github.com/All-Hands-AI/OpenHands)
+- [aider](https://github.com/Aider-AI/aider)
+- OpenAI Codex-style coding agents

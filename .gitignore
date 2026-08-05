@@ -1,97 +1,108 @@
 # =========================
 # Python
 # =========================
-
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
-# virtual environment
+# Packaging / build output
+build/
+dist/
+site/
+*.egg-info/
+.eggs/
+*.egg
+
+# =========================
+# Virtual environments
+# =========================
 .venv/
 venv/
 env/
-
-
-# =========================
-# Logs / Runtime Data
-# =========================
-
-# log files
-*.log
-logs/
-log/
-runtime_logs/
-
-# Agent trajectory / state snapshots
-state/
-states/
-trajectory/
-traces/
-runs/
-
+ENV/
 
 # =========================
-# Configuration
+# Local configuration / secrets
 # =========================
-
-# local config
+.env
+.env.*
+!.env.example
 config.yaml
 config.yml
 *.local.yaml
 *.local.yml
-
-# environment variables
-.env
-.env.*
-
-# secrets
+*.local.json
 secret*
 secrets/
 
+# Claude Code local settings
+.claude/settings.local.json
 
 # =========================
-# Model files
+# Logs / runtime data
 # =========================
+*.log
+log/
+logs/
+runtime_logs/
 
-# local model
+# Agent-generated runtime artifacts
+state/
+states/
+trajectory/
+trajectories/
+traces/
+runs/
+outputs/
+
+# =========================
+# Local LLM / model artifacts
+# =========================
 models/
 checkpoints/
 *.bin
 *.pt
 *.pth
 *.safetensors
-
+*.gguf
 
 # =========================
-# IDE
+# IDE / editor
 # =========================
-
-# PyCharm
 .idea/
-
-# VSCode
 .vscode/
-
+*.swp
+*.swo
+*~
 
 # =========================
-# OS
+# OS files
 # =========================
-
-# Windows
+.DS_Store
 Thumbs.db
 Desktop.ini
-
-# Mac
-.DS_Store
-
 
 # =========================
 # Temporary files
 # =========================
-
 *.tmp
 *.temp
 *.cache
-
 tmp/
 temp/
+
+# Aider local files
+.aider*
+
+# Accidental scratch file
+t
