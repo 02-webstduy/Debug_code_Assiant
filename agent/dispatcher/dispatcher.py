@@ -1,11 +1,14 @@
 from agent.models.action import Action
 from agent.models.state import AgentState
+from agent.tools.edit_file import EditFileTool
 from agent.tools.error_parser import ErrorParserTool
+from agent.tools.git import GitStatusTool
+from agent.tools.list_files import ListFilesTool
+from agent.tools.open_file import OpenFileTool
 from agent.tools.read import ReadTool
 from agent.tools.search import SearchTool
 from agent.tools.shell import ShellTool
 from agent.tools.write import WriteTool
-from agent.tools.git import GitStatusTool
 
 
 class ToolDispatcher:
@@ -13,8 +16,11 @@ class ToolDispatcher:
 
     def __init__(self) -> None:
         self.tools = {
+            "list_files": ListFilesTool(),
+            "open_file": OpenFileTool(),
             "search": SearchTool(),
             "read": ReadTool(),
+            "edit_file": EditFileTool(),
             "write": WriteTool(),
             "shell": ShellTool(),
             "parse_error": ErrorParserTool(),

@@ -1,22 +1,15 @@
 from __future__ import annotations
 
 import json
+from typing import get_args
 
 from agent.llm.client import LLMClient
-from agent.models.action import Action
+from agent.models.action import Action, ActionType
 from agent.models.state import AgentState
 from agent.prompt.build_prompt import Prompt
 
 
-VALID_ACTION_TYPES = {
-    "search",
-    "read",
-    "write",
-    "shell",
-    "parse_error",
-    "git_status",
-    "finish",
-}
+VALID_ACTION_TYPES = set(get_args(ActionType))
 
 
 class DecisionEngine:

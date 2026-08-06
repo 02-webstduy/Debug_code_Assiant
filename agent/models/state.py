@@ -121,14 +121,14 @@ class AgentState:
         if not result.get("ok"):
             return
 
-        if action == "read":
+        if action in {"read", "open_file"}:
             path = result.get("path")
             content = result.get("content")
             if path and content is not None:
                 self.workspace.current_file = path
                 self.workspace.read_files[path] = content
 
-        elif action == "write":
+        elif action in {"write", "edit_file"}:
             path = result.get("path")
             if path:
                 self.workspace.current_file = path
@@ -141,6 +141,9 @@ class AgentState:
 
         elif action == "search":
             self.workspace.search_results = result.get("matches", [])
+
+        elif action == "list_files":
+            self.workspace.search_results = result.get("files", [])
 
         elif action == "parse_error":
             self.workspace.search_results = result.get("frames", [])
