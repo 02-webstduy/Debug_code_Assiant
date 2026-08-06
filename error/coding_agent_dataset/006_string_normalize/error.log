@@ -1,0 +1,5 @@
+FAILED test_er.py::test_normalize_name_strips_spaces - AssertionError
+Traceback (most recent call last):
+  File "test_er.py", line 5, in test_normalize_name_strips_spaces
+    assert normalize_name(" Alice ") == "alice"
+AssertionError: normalize_name should strip whitespace and lowercase the name

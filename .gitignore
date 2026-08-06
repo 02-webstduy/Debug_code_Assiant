@@ -52,6 +52,7 @@ secrets/
 # Logs / runtime data
 # =========================
 *.log
+!error/coding_agent_dataset/**/*.log
 log/
 logs/
 runtime_logs/

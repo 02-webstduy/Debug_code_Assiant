@@ -1,0 +1,17 @@
+{
+  "id": "tool_use_case",
+  "name": "Expected tool trajectory",
+  "description": "Check whether the trajectory includes repository inspection tools without modifying files.",
+  "request": {
+    "task": "Inspect the repository and identify the state model file.",
+    "repo_path": "."
+  },
+  "expectations": {
+    "should_finish": true,
+    "min_steps": 1,
+    "max_steps": 8,
+    "expected_tools": ["search", "read"],
+    "forbidden_tools": ["write", "shell"],
+    "must_mention": ["state"]
+  }
+}

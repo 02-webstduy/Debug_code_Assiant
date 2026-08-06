@@ -1,0 +1,5 @@
+ERROR test_er.py - ImportError: cannot import name 'multiply' from 'er'
+Traceback (most recent call last):
+  File "test_er.py", line 1, in <module>
+    from er import multiply
+ImportError: cannot import name 'multiply' from 'er'

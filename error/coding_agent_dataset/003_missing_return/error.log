@@ -1,0 +1,5 @@
+FAILED test_er.py::test_double_returns_value - assert None == 8
+Traceback (most recent call last):
+  File "test_er.py", line 5, in test_double_returns_value
+    assert double(4) == 8
+AssertionError: double computes result but does not return it

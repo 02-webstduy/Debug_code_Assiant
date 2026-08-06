@@ -1,0 +1,7 @@
+FAILED test_er.py::test_missing_score_defaults_to_zero - KeyError: 'bob'
+Traceback (most recent call last):
+  File "test_er.py", line 9, in test_missing_score_defaults_to_zero
+    assert get_score({"alice": 10}, "bob") == 0
+  File "er.py", line 2, in get_score
+    return scores[name]
+KeyError: 'bob'

@@ -1,0 +1,7 @@
+FAILED test_er.py::test_average_empty_list_returns_zero - ZeroDivisionError: division by zero
+Traceback (most recent call last):
+  File "test_er.py", line 9, in test_average_empty_list_returns_zero
+    assert average([]) == 0
+  File "er.py", line 2, in average
+    return sum(numbers) / len(numbers)
+ZeroDivisionError: division by zero

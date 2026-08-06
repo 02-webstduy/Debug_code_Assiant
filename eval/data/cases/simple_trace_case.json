@@ -1,0 +1,17 @@
+{
+  "id": "simple_trace_case",
+  "name": "Basic trajectory evaluation",
+  "description": "Check whether a trace reaches finish and mentions AgentState in the final answer.",
+  "request": {
+    "task": "Find where AgentState is defined and summarize its role.",
+    "repo_path": "."
+  },
+  "expectations": {
+    "should_finish": true,
+    "min_steps": 1,
+    "max_steps": 8,
+    "expected_tools": [],
+    "forbidden_tools": ["write"],
+    "must_mention": ["AgentState"]
+  }
+}

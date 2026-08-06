@@ -1,0 +1,5 @@
+FAILED test_er.py::test_subtract_two_numbers - assert -6 == 6
+Traceback (most recent call last):
+  File "test_er.py", line 5, in test_subtract_two_numbers
+    assert subtract(10, 4) == 6
+AssertionError: subtract should return a - b, not b - a

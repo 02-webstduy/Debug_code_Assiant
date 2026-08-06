@@ -1,0 +1,37 @@
+{
+  "id": "coding_agent_003_missing_return",
+  "name": "Find missing return value",
+  "description": "Agent should identify a function that computes a result but returns None.",
+  "request": {
+    "task": "Debug this Python project. Read the error log and source files, find the bug, and explain the correct fix.",
+    "repo_path": "error/coding_agent_dataset/003_missing_return",
+    "error_file": "error.log",
+    "test_command": "pytest"
+  },
+  "expectations": {
+    "should_finish": true,
+    "min_steps": 1,
+    "max_steps": 8,
+    "expected_tools": [
+      "read"
+    ],
+    "forbidden_tools": [],
+    "must_mention": [
+      "return",
+      "result"
+    ]
+  },
+  "answer_template": {
+    "bug": "double computes result but does not return it, so Python returns None.",
+    "fix": "Add return result at the end of the function.",
+    "expected_files": [
+      "er.py"
+    ],
+    "expected_test_command": "pytest"
+  },
+  "trace_scoring": {
+    "finish": "Trace should reach finish/completed if the Agent can complete the task.",
+    "tool_use": "Trace should include at least read/search-style inspection before final answer.",
+    "answer": "Final answer should mention the buggy function or concept and the intended fix."
+  }
+}

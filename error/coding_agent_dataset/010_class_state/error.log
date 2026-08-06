@@ -1,0 +1,5 @@
+FAILED test_er.py::test_cart_items_do_not_leak_between_instances - assert 1 == 0
+Traceback (most recent call last):
+  File "test_er.py", line 10, in test_cart_items_do_not_leak_between_instances
+    assert second.count() == 0
+AssertionError: Cart.items is shared across instances

@@ -1,0 +1,7 @@
+FAILED test_er.py::test_parse_numbers_ignores_blank_lines - ValueError: invalid literal for int() with base 10: ''
+Traceback (most recent call last):
+  File "test_er.py", line 5, in test_parse_numbers_ignores_blank_lines
+    assert parse_numbers("1\n\n2\n3\n") == [1, 2, 3]
+  File "er.py", line 2, in parse_numbers
+    return [int(line) for line in text.split("\n")]
+ValueError: invalid literal for int() with base 10: ''
