@@ -4,6 +4,7 @@ from agent.models.request import AgentRequest
 from agent.models.state import AgentState
 from agent.prompt.build_prompt import Prompt
 from agent.tools.edit_file import EditFileTool
+from agent.tools.error_parser import ErrorParserTool
 from agent.tools.list_files import ListFilesTool
 from agent.tools.open_file import OpenFileTool
 from agent.workspace.manager import WorkspaceManager
@@ -179,6 +180,28 @@ def test_dispatcher_updates_state_for_list_files(tmp_path):
     ]
 
 
+def test_error_parser_accepts_documented_text_param(tmp_path):
+    state = build_state(tmp_path)
+
+    result = ErrorParserTool().run(
+        {"text": 'Traceback\n  File "er.py", line 2, in add\nAssertionError'},
+        state,
+    )
+
+    assert result["ok"] is True
+    assert result["summary"] == "AssertionError"
+    assert result["frames"] == [{"file": "er.py", "line": 2, "function": "add"}]
+
+
+def test_error_parser_keeps_error_param_compatibility(tmp_path):
+    state = build_state(tmp_path)
+
+    result = ErrorParserTool().run({"error": "ValueError: invalid value"}, state)
+
+    assert result["ok"] is True
+    assert result["summary"] == "ValueError: invalid value"
+
+
 def test_prompt_describes_new_tool_params(tmp_path):
     (tmp_path / "main.py").write_text("print('hello')\n", encoding="utf-8")
     state = build_state(tmp_path)
@@ -194,3 +217,4 @@ def test_prompt_describes_new_tool_params(tmp_path):
     assert "end_line" in prompt
     assert "old_text" in prompt
     assert "new_text" in prompt
+    assert '"text": "optional traceback or failing test output"' in prompt

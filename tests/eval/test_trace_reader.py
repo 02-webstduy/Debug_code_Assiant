@@ -40,6 +40,28 @@ def test_normalize_current_state_snapshot_extracts_tool():
     assert event["tool_result"] == {"ok": True, "path": "agent/models/state.py"}
 
 
+def test_normalize_falls_back_to_shared_last_tool_result():
+    raw = {
+        "timestamp": "2026-08-05T00:00:00+00:00",
+        "event": "tool_result",
+        "state": {
+            "current_step": 1,
+            "current_observation": None,
+            "shared": {
+                "last_action": {"type": "search", "params": {}, "reason": "locate code"},
+                "last_tool_result": {"ok": True, "matches": []},
+            },
+        },
+    }
+
+    event = normalize_event(raw)
+
+    assert event["event"] == "tool_result"
+    assert event["step"] == 1
+    assert event["tool"] == "search"
+    assert event["tool_result"] == {"ok": True, "matches": []}
+
+
 def test_load_trace_supports_old_history_shape(tmp_path):
     trace_path = tmp_path / "old_trace.jsonl"
     record = {

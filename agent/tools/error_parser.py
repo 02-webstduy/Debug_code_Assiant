@@ -9,7 +9,7 @@ class ErrorParserTool(Tool):
     """Extracts useful hints from Python traceback text."""
 
     def run(self, params: dict[str, Any], state: AgentState) -> dict[str, Any]:
-        text = params.get("text") or state.current_error or ""
+        text = params.get("text") or params.get("error") or state.current_error or ""
         if not text:
             return {"ok": False, "error": "No error text to parse."}
 

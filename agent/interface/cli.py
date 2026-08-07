@@ -2,13 +2,14 @@ import argparse
 from pathlib import Path
 
 from agent.agent import Agent
+from agent.interface.terminal import TerminalIO
 from agent.models.request import AgentRequest
-from agent.models.state import AgentState
+
 
 #命令行参数解析器，定义了可以接收的命令行参数
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="AI Debug Assistant MVP")
-    parser.add_argument("--task", required=True, help="Debugging task description.")
+    parser.add_argument("--task", help="Debugging task description.")
     parser.add_argument(
         "--repo",
         default=".",
@@ -26,28 +27,56 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args([
-        "--task","Debug this Python code:",
-        "--repo","./error/",
-        "--error-file","./error/error.log",
-        "--test-command","pytest",
-           ])
+def build_request(args: argparse.Namespace) -> AgentRequest:
     repo_path = Path(args.repo).resolve()
+    initial_error = None
 
-    content = {"test_command": args.test_command}
     if args.error_file:
-        #字典类型新增参数
-        content["error"] = Path(args.error_file).read_text(encoding="utf-8")
+        error_path = Path(args.error_file)
+        if not error_path.is_absolute():
+            error_path = repo_path / error_path
+        initial_error = error_path.read_text(encoding="utf-8")
 
-    request = AgentRequest(
+    return AgentRequest(
         task=args.task,
         repo_path=repo_path,
-        content=content,
+        initial_error=initial_error,
+        test_command=args.test_command,
     )
-    state = Agent(repo_path=repo_path).run(request)
 
-    #print(state.final_answer or "Agent finished without a final answer.")
+
+def main(argv: list[str] | None = None, terminal: TerminalIO | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    terminal = terminal or TerminalIO()
+    interactive = args.task is None
+
+    if interactive:
+        if not terminal.is_interactive():
+            parser.error("--task is required when stdin is not interactive.")
+
+        try:
+            args.task = terminal.prompt_task(
+                repo_path=Path(args.repo).resolve(),
+                test_command=args.test_command,
+            )
+        except KeyboardInterrupt:
+            terminal.show_cancelled()
+            return 130
+
+        if args.task is None:
+            return 0
+    else:
+        args.task = args.task.strip()
+        if not args.task:
+            parser.error("--task cannot be empty.")
+
+    request = build_request(args)
+    if interactive:
+        terminal.show_running()
+
+    state = Agent(repo_path=request.repo_path).run(request)
+    terminal.show_result(state.final_answer or "Agent finished without a final answer.")
     return 0
 
 

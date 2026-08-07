@@ -28,9 +28,7 @@ class DecisionEngine:
                 reason=response.error or "LLM call failed.",
             )
 
-        parsed = self._parse_action(response.content, state)
-        print(parsed)
-        return parsed
+        return self._parse_action(response.content, state)
 
     def _parse_action(self, content: str, state: AgentState) -> Action:
         text = self._strip_code_fences(content)

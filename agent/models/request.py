@@ -1,6 +1,5 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 
 @dataclass(slots=True)
@@ -9,5 +8,6 @@ class AgentRequest:
 
     task: str
     repo_path: Path
-    content: dict[str, Any] = field(default_factory=dict)
+    initial_error: str | None = None
+    test_command: str = "pytest"
 

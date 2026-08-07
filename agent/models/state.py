@@ -37,6 +37,18 @@ class WorkspaceState:
             "git_status": self._compact_result(self.git_status),
         }
 
+    def to_trace_dict(self) -> dict[str, Any]:
+        return {
+            "repository": ContextBuilder.build_repository_context(self.repository),
+            "current_file": self.current_file,
+            "modified": self.modified,
+            "read_files": list(self.read_files.keys()),
+            "edited_files": self.edited_files,
+            "test_result": self._compact_result(self.test_result),
+            "search_results": self.search_results[:10],
+            "git_status": self._compact_result(self.git_status),
+        }
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "repository": self.repository.to_dict() if self.repository else None,
@@ -89,19 +101,23 @@ class AgentState:
 
     @classmethod
     def from_request(cls, request: AgentRequest, max_steps: int = 8) -> "AgentState":
-        content = dict(request.content)
-        error = content.get("error")
+        initial_error = request.initial_error
         return cls(
             task=request.task,
             repo_path=request.repo_path,
             max_steps=max_steps,
             current_goal=(
                 "Parse the initial error and locate the failing code."
-                if error
+                if initial_error
                 else "Collect enough context to choose the first action."
             ),
-            current_error=error,
-            shared={"input": content},
+            current_error=initial_error,
+            shared={
+                "input": {
+                    "initial_error": initial_error,
+                    "test_command": request.test_command,
+                }
+            },
         )
 
     def advance_step(self) -> None:
@@ -219,6 +235,23 @@ class AgentState:
             "shared": self.shared,
         }
 
+    def to_trace_dict(self) -> dict[str, Any]:
+        return {
+            "task": self.task,
+            "repo_path": str(self.repo_path),
+            "status": self.status,
+            "current_step": self.current_step,
+            "max_steps": self.max_steps,
+            "plan": self.plan,
+            "current_goal": self.current_goal,
+            "current_observation": self._compact_observation(),
+            "current_error": self.current_error,
+            "workspace": self.workspace.to_trace_dict(),
+            "retry_count": self.retry_count,
+            "final_answer": self.final_answer,
+            "shared": self._compact_shared_for_trace(),
+        }
+
     def logger(
         self,
         log_file: str | Path | None = None,
@@ -231,7 +264,7 @@ class AgentState:
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": event,
-            "state": self.to_dict(),
+            "state": self.to_trace_dict(),
         }
         with path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(snapshot, ensure_ascii=False, default=str))
@@ -260,6 +293,17 @@ class AgentState:
         if isinstance(result, dict):
             observation["result"] = self.workspace._compact_result(result)
         return observation
+
+    def _compact_shared_for_trace(self) -> dict[str, Any]:
+        compact: dict[str, Any] = {}
+        for key in ("input", "last_action"):
+            if key in self.shared:
+                compact[key] = self.shared[key]
+
+        last_tool_result = self.shared.get("last_tool_result")
+        if isinstance(last_tool_result, dict):
+            compact["last_tool_result"] = self.workspace._compact_result(last_tool_result)
+        return compact
 
     def _default_log_file(self) -> Path:
         date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")

@@ -94,11 +94,33 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-运行入口：
+交互运行：先进入要调试的项目目录，再启动 Coding Assistant。程序会使用当前目录作为 repository，并询问本次任务。
 
 ```bash
-python main.py
+cd /path/to/target-project
+/home/a_02/coding_assiant/.venv/bin/python /home/a_02/coding_assiant/main.py
 ```
+
+```text
+Coding Assistant
+Repository: /path/to/target-project
+Test command: pytest
+
+Task > 修复当前失败的测试
+```
+
+每次启动当前只执行一个独立任务，完成后退出；还不是带对话历史的多轮会话。
+
+脚本或自动化场景可以继续使用显式参数，此模式不会显示交互提示：
+
+```bash
+python main.py \
+  --task "Fix the failing tests" \
+  --repo /path/to/target-project \
+  --test-command "pytest -q"
+```
+
+`--repo` 默认是启动时的当前目录，`--test-command` 默认是 `pytest`。`--error-file` 仅用于已有 traceback 或失败测试输出的可选场景，不会在交互模式中主动询问。
 
 运行 workspace / repository 相关测试：
 

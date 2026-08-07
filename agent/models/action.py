@@ -64,7 +64,7 @@ ACTION_SPECS: dict[str, dict[str, Any]] = {
     },
     "parse_error": {
         "description": "Parse a Python traceback from the current error or provided text.",
-        "params": {"error": "optional traceback text"},
+        "params": {"text": "optional traceback or failing test output"},
     },
     "git_status": {
         "description": "Inspect git working tree status.",

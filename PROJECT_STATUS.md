@@ -2,6 +2,98 @@
 
 用于保存最近一次开发上下文，方便后续接着做。旧记录只保留压缩摘要，避免文档越来越长。
 
+## 2026-08-07 开发总结：显式请求输入、紧凑 Trace 与单任务交互 CLI
+
+### 1. 今日完成内容
+
+本次从 8 月 7 日真实 debug trace 中定位并修复了输入和可观察性问题，同时完善了终端入口：
+
+- 将 `AgentRequest` 从通用 `content` 字典改为显式字段：`task`、`repo_path`、`initial_error`、`test_command`。
+- `AgentState.from_request()` 按明确契约初始化 `current_error`、`current_goal` 和 prompt input。
+- 增加 `to_trace_dict()`，Trace 只保存评测和排查需要的紧凑状态，避免重复写入完整源码和大段输出。
+- Eval trace normalization 支持从 `shared.last_action` 和 `shared.last_tool_result` 恢复工具事件。
+- 统一 `parse_error` 的公开参数为 `text`，并暂时兼容旧 `error` 参数。
+- 新增标准库 `TerminalIO`：在 TTY 中缺少 `--task` 时询问一次任务；flags 模式继续用于脚本自动化。
+- 支持空输入重试、EOF 正常退出、Ctrl-C 返回 130、非 TTY 缺少 task 快速失败。
+- 删除 `DecisionEngine` 中越过 Interface 的 `Action` 调试打印。
+- 更新 README Quick Start，新增 `CLAUDE.md` 长期协作规范和 `interface.md` 核心源码学习文档。
+
+当前 Interface 是：
+
+```text
+一个启动过程 -> 一个 AgentRequest -> 一个 AgentState -> 一个最终结果 -> 退出
+```
+
+它是单任务交互入口，还不是带上下文历史的多轮会话。
+
+### 2. 关键设计变化
+
+- **外部输入显式化**：CLI 负责把文件路径和默认值规范化为 `AgentRequest`，Agent 核心不依赖 `argparse.Namespace` 或任意字典 key。
+- **生命周期分离**：Workspace 仍属于 Agent / 仓库生命周期，`AgentState` 只属于一次任务。
+- **输出职责回归 Interface**：核心决策层返回结构化 Action，不直接向用户终端输出。
+- **不同状态视图分离**：完整 State、Prompt context、Trace snapshot 分别服务运行、决策和评测。
+- **保持轻量**：首版使用标准库 IO，不提前引入 `prompt-toolkit`、TUI 框架或 Session 抽象。
+
+### 3. 关键文件
+
+```text
+README.md
+CLAUDE.md
+interface.md
+agent/interface/cli.py
+agent/interface/terminal.py
+agent/models/request.py
+agent/models/state.py
+agent/models/action.py
+agent/tools/error_parser.py
+agent/decision/engine.py
+tests/test_cli.py
+tests/test_decision_engine.py
+tests/test_tools.py
+tests/test_workspace_state.py
+tests/eval/test_trace_reader.py
+```
+
+### 4. 验证结果
+
+提交前重新运行：
+
+```bash
+/home/a_02/coding_assiant/.venv/bin/python -m pytest \
+  tests/test_cli.py \
+  tests/test_decision_engine.py \
+  tests/test_workspace_state.py \
+  tests/test_tools.py
+
+/home/a_02/coding_assiant/.venv/bin/python -m pytest tests/eval
+
+/home/a_02/coding_assiant/.venv/bin/python -m pytest \
+  tests/test_repository_scanner.py \
+  tests/test_workspace_manager.py \
+  tests/test_workspace_context.py \
+  tests/test_workspace_state.py
+```
+
+结果：
+
+```text
+31 passed in 0.83s
+13 passed in 0.05s
+10 passed in 0.08s
+```
+
+已知问题：直接运行完整 `pytest` 会同时收集 `error/coding_agent_dataset/*/test_er.py`，多个同名模块会产生 import mismatch。这是数据集目录布局问题，不是本次功能回归。
+
+### 5. 下一步建议
+
+1. 用隔离的 `001_add_bug` 仓库运行真实 debug smoke test，验证 `shell -> open_file -> edit_file -> shell -> finish`。
+2. 修正 shell 非零返回的 State 处理，确保 pytest 失败输出作为有效 Observation 进入下一轮，而不是退化为 `Tool failed.`。
+3. 隔离 coding agent dataset 的 pytest collection，支持稳定运行完整测试。
+4. 根据真实轨迹决定是否增加专用 `run_tests`，不要只因为架构上“看起来需要”就提前新增。
+5. 真正需要连续对话时，再设计独立 Session / Conversation 生命周期；不要把多轮历史塞进 `TerminalIO` 或单次任务 State。
+
+---
+
 ## 2026-08-06 开发总结：最小 Coding Agent 工具模块第一版
 
 ### 1. 本次完成了什么
