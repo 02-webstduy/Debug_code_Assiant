@@ -50,7 +50,8 @@ def main(argv: list[str] | None = None, terminal: TerminalIO | None = None) -> i
     args = parser.parse_args(argv)
     terminal = terminal or TerminalIO()
     interactive = args.task is None
-
+    #这里通过TTY和stdin的定向检测，来判断进入什么模式，核心是interactive字段/task字段是否传入
+    #如果TTY是交互式的，且没有提供--task参数，就进入交互式模式，
     if interactive:
         if not terminal.is_interactive():
             parser.error("--task is required when stdin is not interactive.")

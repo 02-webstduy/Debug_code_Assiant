@@ -24,6 +24,14 @@ class EditFileTool(Tool):
             return {"ok": False, "error": "Path escapes repo."}
         if not path.exists():
             return {"ok": False, "error": f"File does not exist: {raw_path}"}
+        if raw_path not in state.workspace.read_files:
+            return {
+                "ok": False,
+                "error": (
+                    f"{raw_path} has not been opened in this task yet. "
+                    "Use open_file or read before edit_file."
+                ),
+            }
 
         try:
             before = path.read_text(encoding="utf-8")

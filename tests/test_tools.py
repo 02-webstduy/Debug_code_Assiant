@@ -92,6 +92,7 @@ def test_edit_file_replaces_exact_text_once(tmp_path):
     source = tmp_path / "main.py"
     source.write_text("name = 'old'\n", encoding="utf-8")
     state = build_state(tmp_path)
+    state.workspace.read_files["main.py"] = "1  name = 'old'"
 
     result = EditFileTool().run(
         {"path": "main.py", "old_text": "old", "new_text": "new"}, state
@@ -106,6 +107,7 @@ def test_edit_file_fails_when_old_text_missing(tmp_path):
     source = tmp_path / "main.py"
     source.write_text("name = 'old'\n", encoding="utf-8")
     state = build_state(tmp_path)
+    state.workspace.read_files["main.py"] = "1  name = 'old'"
 
     result = EditFileTool().run(
         {"path": "main.py", "old_text": "missing", "new_text": "new"}, state
@@ -119,6 +121,7 @@ def test_edit_file_fails_when_old_text_appears_multiple_times(tmp_path):
     source = tmp_path / "main.py"
     source.write_text("value = 1\nvalue = 1\n", encoding="utf-8")
     state = build_state(tmp_path)
+    state.workspace.read_files["main.py"] = "1  value = 1\n2  value = 1"
 
     result = EditFileTool().run(
         {"path": "main.py", "old_text": "value", "new_text": "item"}, state
@@ -140,6 +143,23 @@ def test_edit_file_rejects_path_escape(tmp_path):
     assert result["ok"] is False
     assert result["error"] == "Path escapes repo."
     assert outside.read_text(encoding="utf-8") == "secret\n"
+
+
+def test_edit_file_rejects_unopened_file(tmp_path):
+    source = tmp_path / "main.py"
+    source.write_text("name = 'old'\n", encoding="utf-8")
+    state = build_state(tmp_path)
+
+    result = EditFileTool().run(
+        {"path": "main.py", "old_text": "old", "new_text": "new"}, state
+    )
+
+    assert result["ok"] is False
+    assert result["error"] == (
+        "main.py has not been opened in this task yet. "
+        "Use open_file or read before edit_file."
+    )
+    assert source.read_text(encoding="utf-8") == "name = 'old'\n"
 
 
 def test_dispatcher_updates_state_for_open_file_and_edit_file(tmp_path):
@@ -217,4 +237,6 @@ def test_prompt_describes_new_tool_params(tmp_path):
     assert "end_line" in prompt
     assert "old_text" in prompt
     assert "new_text" in prompt
+    assert "You MUST use open_file or read on the exact target file" in prompt
+    assert "NEVER treat a tool error message as source code" in prompt
     assert '"text": "optional traceback or failing test output"' in prompt

@@ -54,9 +54,14 @@ class Prompt:
         Available actions:
         {self._format_action_specs()}
 
+        Mandatory editing workflow:
+        - You MUST use open_file or read on the exact target file before using edit_file or write.
+        - NEVER edit or overwrite an existing file based only on list_files, search results, repository metadata, an error message, or assumptions about its contents.
+        - The file content MUST be present in the current task context before any edit. If it has not been read, your next action MUST be open_file or read, not edit_file or write.
+        - After an edit fails because the expected text is missing, you MUST reopen the file before retrying. NEVER treat a tool error message as source code.
+
         Suggested workflow:
         - If you do not know which file to inspect, use list_files or search first.
-        - Before editing a file, open the relevant code context.
         - Prefer edit_file for small changes. Use write only when replacing or creating a whole file is necessary.
         - Use shell mainly for tests or diagnostics.
         - Finish only when you have enough evidence.
