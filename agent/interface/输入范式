@@ -1,0 +1,5 @@
+  /home/a_02/coding_assiant/.venv/bin/python \
+    /home/a_02/coding_assiant/main.py \
+    --task "修复当前失败的加法测试，运行 pytest 验证修改" \
+    --repo /home/a_02/coding_assiant/error/coding_agent_dataset/001_add_bug \
+    --test-command "pytest -q"
